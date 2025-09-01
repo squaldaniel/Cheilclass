@@ -1,0 +1,142 @@
+<?php
+/**
+ * Class Command - usada para automatixar a criação de arquivos na Cheil
+ * Data criação: 01/09/2025
+ * @autor : Daniels
+ * @email: daniel.santos.ap@gmail.com 
+ */
+namespace Cheil;
+
+class Command 
+{
+    public static $params;
+    public static $pathController;
+    public static $pathModel;
+    /**
+     * prepara ambiente de linha de comando
+     */
+    public function __construct()
+    {
+        // preparar path´s de sistema
+        self::$pathController = __DIR__ . '/app/http/controllers/';
+        self::$pathModel = __DIR__ . '/app/model/';
+        // retorna a classe
+        return $this;
+    }
+    /**
+     * @description - função para destacar o texto
+     * @param string $text - texto a ser destacado
+     * @param string $color - cores a serem utilizadas, seguindo padrão bootstrap success(verde), danger(vermelho), warning(amarelo), info(azul)
+     */
+    public static function colormessage($text, $color = null)
+    {
+        switch($color)
+        {
+            case 'success':
+                // VERDE
+                $message = "\e[32m$text\e[39m";
+            break;
+            case 'danger':
+                // VERMELHO
+                $message = "\e[91m$text\e[39m";
+            break;
+            case 'warning':
+                // AMARELO
+                $message = "\e[93m$text\e[39m";
+            break;
+            case 'info':
+                // AZUL
+                $message = "\e[94m$text\e[39m";
+            break;
+            default:
+                // PADRÃO
+                $message = $text;
+            break;
+
+        }
+        return $message;
+    }
+    /**
+     * @description : Run função executora dos comandos
+     * @param array $argv variavel de sistema que contem os parametros passados via linha de comando
+     * @return any - pode retornar qualquer resultado de um comando
+     */
+    public static function run($params = null)
+    {
+        self::$params = $params;
+        if(count(self::$params) > 1){
+            self::make(explode(':', $params[1]));
+        } else {
+            echo self::loadHelp('geral');
+        }
+    }
+    /**
+     * function make
+     * @description -  usada para selecionar os comandos a serem executados
+     * @param array $command - argumento da linha de comando
+     * @return any executa o comando e pode retorna string, array, arquivo
+     */
+    public static function make($command, $sub = null)
+    {
+        if(count(self::$params) > 2 ){
+            if(method_exists(self::class, $command[1])){
+                self::{$command[1]}(self::$params[2]);
+            } else {
+                echo "comando inexistente!";
+            }
+            
+        } else {
+            echo self::loadHelp($command);
+        }
+        
+    }
+    public static function loadHelp($command)
+    {
+        $pramHelper = $command[1];
+        switch($pramHelper)
+        {
+            case 'controller':
+                echo "\n";
+                echo "ajuda com  o controller";
+                echo "\n";
+            break;
+            case 'geral':
+                echo "\n";
+                echo "Ferramenta para agilizar o desenvolvimento.";
+                echo "\n";
+            break;
+            default:
+                echo "\n";
+                echo "Ajuda geral";
+                echo "\n";
+            break;
+
+        }
+    }
+    /**
+     * Cria uma controller nova
+     * @param string $bame
+     * @return file  - Retorna uma nova controller na pasta http/comtroller
+     */
+    public static function controller($name)
+    {
+        $fileName = self::$pathController . $name.'.php';
+        if(!file_exists($fileName)){
+            // texto base da controller
+            $controllerText = "<?php\nnamespace App\Http\Controllers;\n\nuse App\Http\Controllers\Controller;\nuse Illuminate\Http\Request;\n\nclass UsersController extends Controller\n{\n\n}\n";
+            $file = fopen($fileName, 'w');
+            fwrite($file, $controllerText);
+            fclose($file);
+            // mensagem de sucesso
+            echo "\nController ".$name.'.php'. "Criada com sucesso!";
+        } else {
+            echo "\nController já existe";
+        }
+        
+    }
+}
+// instância e executa o prompt
+$cmd = new Command;
+$cmd->run($argv);
+
+
